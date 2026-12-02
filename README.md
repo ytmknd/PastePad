@@ -10,10 +10,12 @@ https://ytmknd.github.io/PastePad
 
 - Runs as a static web app with no server-side processing.
 - Supports A4 portrait, A4 landscape, A3 portrait, and A3 landscape canvases.
+- Edits multi-page documents: switch pages, insert blank pages, and delete pages. All pages share the selected paper size.
 - Imports PNG, JPEG, GIF, WebP, and PDF files by file picker or drag and drop.
+- Adds text (multi-line, size in pt, color) and rectangles (fill, no fill, stroke color, stroke width).
 - Places link text (blue, underlined) on the paper; it is clickable in exported PDFs.
 - Preserves physical size when importing PDFs and images with available resolution metadata.
-- Prompts for a page number when importing a multi-page PDF.
+- Prompts for pages when importing a multi-page PDF (`1`, `2-4`, `1,3`, or `all`). When several pages are chosen, each is placed on its own page.
 - Supports transparent PNG placement.
 - Move, resize, rotate, duplicate, delete, bring forward, and send backward.
 - Attach a link URL (http, https, or mailto) to any item; it becomes a clickable link in exported PDFs.
@@ -26,6 +28,12 @@ https://ytmknd.github.io/PastePad
 ## Usage
 
 Open the app in a browser, choose a paper size, and add files with the **Add images** button or by dragging files onto the canvas.
+
+Use **Pages** in the left pane to move between pages (◀ / ▶, the page list, or `PageUp` / `PageDown`). **+ Blank page** inserts an empty page after the current one, and **Delete page** removes the current page. Both can be undone. **Clear page** in the top bar empties only the current page.
+
+To add text, type it under **Text**, choose a size in pt and a color, and press **+ Add text**. Text keeps its aspect ratio when resized. To edit text, select it (or double-click it), change the fields, and press **Apply to selected**.
+
+To add a rectangle, choose the fill, stroke color, and stroke width under **Rectangle** and press **+ Add rectangle**. Select a rectangle and press **Apply to selected** to change its style.
 
 To place link text, enter a URL and optional display text under **Link text**, then press **Add link text**.
 
@@ -48,6 +56,8 @@ Choose an output resolution in the left pane, then export as:
 - PNG
 - JPEG
 - PDF
+
+PDF export includes every page. PNG and JPEG export only the current page; in a multi-page document the file name ends with the page number (for example `-p2`).
 
 The preview zoom level does not affect export size or resolution.
 

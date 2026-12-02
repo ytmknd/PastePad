@@ -114,6 +114,50 @@
       color: var(--text);
     }
 
+    textarea {
+      width: 100%;
+      min-width: 0;
+      min-height: 60px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      resize: vertical;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 38px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .button-row.align-end {
+      align-items: end;
+    }
+
+    .page-nav {
+      display: grid;
+      grid-template-columns: 38px 1fr 38px;
+      gap: 8px;
+    }
+
+    .page-nav .btn {
+      padding: 0;
+    }
+
+    .shape-rect {
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+
     input[type="file"] {
       display: none;
     }
@@ -583,6 +627,19 @@
       </section>
 
       <section class="group">
+        <p class="group-title">ページ</p>
+        <div class="page-nav">
+          <button id="prevPageBtn" class="btn" type="button" title="前のページ">◀</button>
+          <select id="pageSelect" aria-label="ページ"></select>
+          <button id="nextPageBtn" class="btn" type="button" title="次のページ">▶</button>
+        </div>
+        <div class="button-row">
+          <button id="insertPageBtn" class="btn" type="button">＋ 空白ページ</button>
+          <button id="deletePageBtn" class="btn danger" type="button">ページ削除</button>
+        </div>
+      </section>
+
+      <section class="group">
         <p class="group-title">画像</p>
         <label class="btn primary" for="fileInput">＋ 画像を追加</label>
         <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf" multiple>
@@ -597,6 +654,56 @@
         <div class="button-row">
           <button id="frontBtn" class="btn" type="button" disabled>前面</button>
           <button id="backBtn" class="btn" type="button" disabled>背面</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <p class="group-title">文字</p>
+        <label>
+          <span data-i18n="textContent">内容</span>
+          <textarea id="textInput" rows="2"></textarea>
+        </label>
+        <div class="button-row">
+          <label>
+            <span data-i18n="fontSizePt">サイズ pt</span>
+            <input id="fontSizeInput" type="number" min="4" max="400" step="1" value="24">
+          </label>
+          <label>
+            <span data-i18n="textColor">色</span>
+            <input id="textColorInput" type="color" value="#17202a">
+          </label>
+        </div>
+        <div class="button-row">
+          <button id="addTextBtn" class="btn primary" type="button">＋ 文字を追加</button>
+          <button id="applyTextBtn" class="btn" type="button" disabled>選択に反映</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <p class="group-title">四角形</p>
+        <div class="button-row">
+          <label>
+            <span data-i18n="rectFill">塗り</span>
+            <input id="rectFillInput" type="color" value="#dbe8ff">
+          </label>
+          <label>
+            <span data-i18n="rectStroke">線</span>
+            <input id="rectStrokeInput" type="color" value="#1664d9">
+          </label>
+        </div>
+        <div class="button-row align-end">
+          <label>
+            <span data-i18n="rectStrokeWidth">線幅 mm</span>
+            <input id="rectStrokeWidthInput" type="number" min="0" max="50" step="0.1" value="0.5">
+          </label>
+          <label class="toggle">
+            <span data-i18n="rectNoFill">塗りなし</span>
+            <input id="rectNoFillInput" type="checkbox">
+          </label>
+        </div>
+        <div class="button-row">
+          <button id="addRectBtn" class="btn primary" type="button">＋ 四角形を追加</button>
+          <button id="applyRectBtn" class="btn" type="button" disabled>選択に反映</button>
         </div>
       </section>
 
@@ -678,11 +785,12 @@
           </select>
           <button id="zoomOutBtn" class="btn" type="button" title="縮小">−</button>
           <button id="zoomInBtn" class="btn" type="button" title="拡大">＋</button>
+          <span id="pageInfo" class="chip">1 / 1</span>
         </div>
         <div class="topbar-right">
           <button id="fitBtn" class="btn" type="button">全体表示</button>
           <button id="actualBtn" class="btn" type="button">実寸表示</button>
-          <button id="clearBtn" class="btn danger" type="button">全消去</button>
+          <button id="clearBtn" class="btn danger" type="button">ページ内を消去</button>
         </div>
       </div>
       <div id="stageWrap" class="stage-wrap">
@@ -752,13 +860,44 @@
         download: "ダウンロード",
         resolution: "解像度",
         initialStatus: "画像を用紙へドラッグ＆ドロップできます。",
-        hint: "四隅の青い点で拡大縮小、上の緑の点で回転、画像本体のドラッグで移動します。Shift / Ctrl / Command を押しながらリサイズすると比率を固定します。",
+        hint: "四隅の青い点で拡大縮小、上の緑の点で回転、画像本体のドラッグで移動します。Shift / Ctrl / Command を押しながらリサイズすると比率を固定します。文字はダブルクリックで編集欄へ移動します。PageUp / PageDown でページを切り替えます。",
         previewZoom: "プレビュー倍率",
         zoomOut: "縮小",
         zoomIn: "拡大",
         fit: "全体表示",
         actual: "実寸表示",
-        clear: "全消去",
+        clear: "ページ内を消去",
+        pageSection: "ページ",
+        prevPage: "前のページ",
+        nextPage: "次のページ",
+        insertPage: "＋ 空白ページ",
+        insertPageTitle: "現在のページの後ろに空白ページを挿入",
+        deletePage: "ページ削除",
+        deletePageTitle: "現在のページを削除",
+        pageOption: "{page} ページ",
+        pageInfo: "{page} / {total}",
+        pageInserted: "{page} ページ目に空白ページを挿入しました。",
+        pageDeleted: "ページを削除しました（残り {total} ページ）。",
+        textSection: "文字",
+        textContent: "内容",
+        fontSizePt: "サイズ pt",
+        textColor: "色",
+        addText: "＋ 文字を追加",
+        applyToSelected: "選択に反映",
+        textEmpty: "文字を入力してください。",
+        textAdded: "文字を追加しました。",
+        textUpdated: "文字を更新しました。",
+        rectSection: "四角形",
+        rectFill: "塗り",
+        rectStroke: "線",
+        rectStrokeWidth: "線幅 mm",
+        rectNoFill: "塗りなし",
+        addRect: "＋ 四角形を追加",
+        rectName: "四角形",
+        rectAdded: "四角形を追加しました。",
+        rectUpdated: "四角形を更新しました。",
+        exportingPdf: "PDFを作成中… ({page} / {total})",
+        exportedImagePage: "{format}を書き出しました（{page} ページ目）。",
         dropTitle: "画像をここにドロップ",
         dropSubtitle: "PNG / JPEG / GIF / WebP / PDF を配置できます",
         itemCount: "{count} 枚",
@@ -771,13 +910,13 @@
         loadFailed: "{name} の読み込みに失敗しました。",
         pdfLibMissing: "PDF読み込みライブラリが見つかりません。vendor/pdf.min.js を確認してください。",
         pdfPageName: "{name} - {page}ページ",
-        pdfPrompt: "{name} は {total} ページあります。\n取り込むページ番号を入力してください。",
-        pdfInvalidPage: "1 から {total} までのページ番号を入力してください。",
+        pdfPrompt: "{name} は {total} ページあります。\n取り込むページ番号を入力してください（例: 1 / 2-4 / 1,3 / all）。\n複数指定すると 1 ページずつ別のページに配置します。",
+        pdfInvalidPage: "1 から {total} までの範囲で、1 / 2-4 / 1,3 / all のように入力してください。",
         exportImageFailed: "画像の書き出しに失敗しました。",
         exportedImage: "{format}を書き出しました。",
         exportedPdf: "PDFを書き出しました。",
         paperChanged: "{paper}に変更しました。配置済み画像はそのまま残ります。",
-        cleared: "すべての画像を消去しました。"
+        cleared: "このページの内容を消去しました。"
       },
       en: {
         appName: "PastePad",
@@ -818,13 +957,44 @@
         download: "Download",
         resolution: "Resolution",
         initialStatus: "Drag and drop images onto the paper.",
-        hint: "Use the blue corner handles to resize, the green handle to rotate, and drag the image to move it. Hold Shift / Ctrl / Command while resizing to keep the aspect ratio.",
+        hint: "Use the blue corner handles to resize, the green handle to rotate, and drag the image to move it. Hold Shift / Ctrl / Command while resizing to keep the aspect ratio. Double-click text to edit it. Use PageUp / PageDown to switch pages.",
         previewZoom: "Preview zoom",
         zoomOut: "Zoom out",
         zoomIn: "Zoom in",
         fit: "Fit",
         actual: "Actual size",
-        clear: "Clear all",
+        clear: "Clear page",
+        pageSection: "Pages",
+        prevPage: "Previous page",
+        nextPage: "Next page",
+        insertPage: "+ Blank page",
+        insertPageTitle: "Insert a blank page after the current page",
+        deletePage: "Delete page",
+        deletePageTitle: "Delete the current page",
+        pageOption: "Page {page}",
+        pageInfo: "{page} / {total}",
+        pageInserted: "Inserted a blank page as page {page}.",
+        pageDeleted: "Deleted the page ({total} pages left).",
+        textSection: "Text",
+        textContent: "Content",
+        fontSizePt: "Size pt",
+        textColor: "Color",
+        addText: "+ Add text",
+        applyToSelected: "Apply to selected",
+        textEmpty: "Enter some text.",
+        textAdded: "Added text.",
+        textUpdated: "Updated text.",
+        rectSection: "Rectangle",
+        rectFill: "Fill",
+        rectStroke: "Stroke",
+        rectStrokeWidth: "Stroke mm",
+        rectNoFill: "No fill",
+        addRect: "+ Add rectangle",
+        rectName: "Rectangle",
+        rectAdded: "Added a rectangle.",
+        rectUpdated: "Updated the rectangle.",
+        exportingPdf: "Creating PDF… ({page} / {total})",
+        exportedImagePage: "Exported {format} (page {page}).",
         dropTitle: "Drop images here",
         dropSubtitle: "PNG / JPEG / GIF / WebP / PDF files are supported",
         itemCount: "{count} items",
@@ -837,13 +1007,13 @@
         loadFailed: "Failed to load {name}.",
         pdfLibMissing: "The PDF loading library was not found. Check vendor/pdf.min.js.",
         pdfPageName: "{name} - page {page}",
-        pdfPrompt: "{name} has {total} pages.\nEnter the page number to import.",
-        pdfInvalidPage: "Enter a page number from 1 to {total}.",
+        pdfPrompt: "{name} has {total} pages.\nEnter the pages to import (e.g. 1 / 2-4 / 1,3 / all).\nWhen several are given, each goes on its own page.",
+        pdfInvalidPage: "Enter pages from 1 to {total}, such as 1 / 2-4 / 1,3 / all.",
         exportImageFailed: "Failed to export the image.",
         exportedImage: "Exported {format}.",
         exportedPdf: "Exported PDF.",
         paperChanged: "Changed to {paper}. Existing images remain in place.",
-        cleared: "Cleared all images."
+        cleared: "Cleared this page."
       }
     };
 
@@ -861,7 +1031,16 @@
     const state = {
       paperKey: "A4-P",
       scale: 2.4,
-      items: [],
+      pages: [{ id: 1, items: [] }],
+      currentPage: 0,
+      nextPageId: 2,
+      formItemId: null,
+      get items() {
+        return this.pages[this.currentPage].items;
+      },
+      set items(value) {
+        this.pages[this.currentPage].items = value;
+      },
       selectedId: null,
       drag: null,
       pan: null,
@@ -912,7 +1091,24 @@
       floatLinkBtn: document.getElementById("floatLinkBtn"),
       linkTextUrlInput: document.getElementById("linkTextUrlInput"),
       linkTextLabelInput: document.getElementById("linkTextLabelInput"),
-      addLinkTextBtn: document.getElementById("addLinkTextBtn")
+      addLinkTextBtn: document.getElementById("addLinkTextBtn"),
+      pageInfo: document.getElementById("pageInfo"),
+      pageSelect: document.getElementById("pageSelect"),
+      prevPageBtn: document.getElementById("prevPageBtn"),
+      nextPageBtn: document.getElementById("nextPageBtn"),
+      insertPageBtn: document.getElementById("insertPageBtn"),
+      deletePageBtn: document.getElementById("deletePageBtn"),
+      textInput: document.getElementById("textInput"),
+      fontSizeInput: document.getElementById("fontSizeInput"),
+      textColorInput: document.getElementById("textColorInput"),
+      addTextBtn: document.getElementById("addTextBtn"),
+      applyTextBtn: document.getElementById("applyTextBtn"),
+      rectFillInput: document.getElementById("rectFillInput"),
+      rectStrokeInput: document.getElementById("rectStrokeInput"),
+      rectStrokeWidthInput: document.getElementById("rectStrokeWidthInput"),
+      rectNoFillInput: document.getElementById("rectNoFillInput"),
+      addRectBtn: document.getElementById("addRectBtn"),
+      applyRectBtn: document.getElementById("applyRectBtn")
     };
 
     const selectedInputs = [els.xInput, els.yInput, els.wInput, els.hInput, els.angleInput];
@@ -951,13 +1147,30 @@
       const groups = document.querySelectorAll(".group-title");
       [
         "paper",
+        "pageSection",
         "image",
+        "textSection",
+        "rectSection",
         "linkText",
         "selected",
         "download"
       ].forEach((key, index) => {
         if (groups[index]) groups[index].textContent = t(key);
       });
+      for (const node of document.querySelectorAll("[data-i18n]")) {
+        node.textContent = t(node.dataset.i18n);
+      }
+      els.prevPageBtn.title = t("prevPage");
+      els.nextPageBtn.title = t("nextPage");
+      els.pageSelect.setAttribute("aria-label", t("pageSection"));
+      els.insertPageBtn.textContent = t("insertPage");
+      els.insertPageBtn.title = t("insertPageTitle");
+      els.deletePageBtn.textContent = t("deletePage");
+      els.deletePageBtn.title = t("deletePageTitle");
+      els.addTextBtn.textContent = t("addText");
+      els.applyTextBtn.textContent = t("applyToSelected");
+      els.addRectBtn.textContent = t("addRect");
+      els.applyRectBtn.textContent = t("applyToSelected");
       const paperLabelNode = els.paperPreset.closest("label");
       if (paperLabelNode && paperLabelNode.firstChild) paperLabelNode.firstChild.textContent = `${t("size")}\n`;
       [...els.paperPreset.options].forEach(option => {
@@ -1013,18 +1226,11 @@
         scale: state.scale,
         selectedId: state.selectedId,
         nextId: state.nextId,
-        items: state.items.map(item => ({
-          id: item.id,
-          name: item.name,
-          src: item.src,
-          naturalWidth: item.naturalWidth,
-          naturalHeight: item.naturalHeight,
-          x: item.x,
-          y: item.y,
-          width: item.width,
-          height: item.height,
-          angle: item.angle,
-          link: item.link || ""
+        currentPage: state.currentPage,
+        nextPageId: state.nextPageId,
+        pages: state.pages.map(page => ({
+          id: page.id,
+          items: page.items.map(({ image, ...rest }) => ({ ...rest, link: rest.link || "" }))
         }))
       };
     }
@@ -1053,21 +1259,44 @@
       state.nextId = snapshot.nextId;
       state.menuOpen = false;
       state.drag = null;
-      state.items = await Promise.all(snapshot.items.map(restoreItem));
-      els.paperPreset.value = state.paperKey;
-      hideFloatingToolbar();
-      updatePageSize();
-      state.isRestoring = false;
-      setStatus(t("undone"));
+      try {
+        const pages = await Promise.all(snapshot.pages.map(async page => ({
+          id: page.id,
+          items: await Promise.all(page.items.map(restoreItem))
+        })));
+        state.pages = pages;
+        state.currentPage = clamp(snapshot.currentPage, 0, pages.length - 1);
+        state.nextPageId = snapshot.nextPageId;
+        state.formItemId = null;
+        els.paperPreset.value = state.paperKey;
+        hideFloatingToolbar();
+        updatePageSize();
+        setStatus(t("undone"));
+      } catch (error) {
+        console.error(error);
+      } finally {
+        state.isRestoring = false;
+      }
     }
 
-    function restoreItem(data) {
+    const imageCache = new Map();
+
+    function loadImage(src) {
+      if (imageCache.has(src)) return Promise.resolve(imageCache.get(src));
       return new Promise((resolve, reject) => {
         const img = new Image();
-        img.addEventListener("load", () => resolve({ ...data, image: img }));
+        img.addEventListener("load", () => {
+          imageCache.set(src, img);
+          resolve(img);
+        });
         img.addEventListener("error", reject);
-        img.src = data.src;
+        img.src = src;
       });
+    }
+
+    async function restoreItem(data) {
+      if (!data.src) return { ...data };
+      return { ...data, image: await loadImage(data.src) };
     }
 
     function clamp(value, min, max) {
@@ -1321,10 +1550,26 @@
         node.dataset.id = item.id;
         applyItemStyle(node, item, index);
 
-        const img = document.createElement("img");
-        img.src = item.src;
-        img.alt = item.name;
-        node.appendChild(img);
+        if (item.type === "rect") {
+          const box = document.createElement("div");
+          box.className = "shape-rect";
+          box.style.background = item.fill || "transparent";
+          box.style.border = item.strokeWidth > 0
+            ? `${Math.max(1, item.strokeWidth * state.scale)}px solid ${item.stroke}`
+            : "none";
+          node.appendChild(box);
+        } else {
+          const img = document.createElement("img");
+          img.src = item.src;
+          img.alt = item.name;
+          node.appendChild(img);
+        }
+        if (item.type === "text") {
+          node.addEventListener("dblclick", () => {
+            els.textInput.focus();
+            els.textInput.select();
+          });
+        }
 
         if (item.link) {
           const badge = document.createElement("div");
@@ -1372,7 +1617,7 @@
 
         const thumb = document.createElement("img");
         thumb.className = "thumb";
-        thumb.src = item.src;
+        if (item.src) thumb.src = item.src;
         thumb.alt = "";
 
         const name = document.createElement("span");
@@ -1394,19 +1639,96 @@
       selectedInputs.forEach(input => input.disabled = !hasItem);
       els.linkInput.disabled = !hasItem;
       els.linkApplyBtn.disabled = !hasItem;
+      els.applyTextBtn.disabled = !(item && item.type === "text");
+      els.applyRectBtn.disabled = !(item && item.type === "rect");
+      updatePageControls();
 
       if (!item) {
         selectedInputs.forEach(input => input.value = "");
         els.linkInput.value = "";
+        state.formItemId = null;
         return;
       }
       if (document.activeElement !== els.linkInput) els.linkInput.value = item.link || "";
+      if (state.formItemId !== item.id) {
+        state.formItemId = item.id;
+        populateStyleForm(item);
+      }
 
       els.xInput.value = Math.round(item.x - item.width / 2);
       els.yInput.value = Math.round(item.y - item.height / 2);
       els.wInput.value = Math.round(item.width);
       els.hInput.value = Math.round(item.height);
       els.angleInput.value = Math.round(item.angle);
+    }
+
+    function populateStyleForm(item) {
+      if (item.type === "text") {
+        els.textInput.value = item.text;
+        els.textColorInput.value = item.color;
+        els.fontSizeInput.value = Math.round(effectiveFontSize(item) * 10) / 10;
+      }
+      if (item.type === "rect") {
+        els.rectNoFillInput.checked = !item.fill;
+        if (item.fill) els.rectFillInput.value = item.fill;
+        els.rectStrokeInput.value = item.stroke;
+        els.rectStrokeWidthInput.value = item.strokeWidth;
+      }
+    }
+
+    function updatePageControls() {
+      const total = state.pages.length;
+      const current = state.currentPage;
+      if (els.pageSelect.options.length !== total) {
+        els.pageSelect.replaceChildren(...state.pages.map((_, index) => {
+          const option = document.createElement("option");
+          option.value = String(index);
+          option.textContent = t("pageOption", { page: index + 1 });
+          return option;
+        }));
+      }
+      els.pageSelect.value = String(current);
+      els.pageInfo.textContent = t("pageInfo", { page: current + 1, total });
+      els.prevPageBtn.disabled = current <= 0;
+      els.nextPageBtn.disabled = current >= total - 1;
+      els.deletePageBtn.disabled = total <= 1;
+    }
+
+    function goToPage(index) {
+      index = clamp(index, 0, state.pages.length - 1);
+      if (index === state.currentPage) return;
+      state.currentPage = index;
+      state.selectedId = null;
+      state.drag = null;
+      hideFloatingToolbar();
+      renderItems();
+      els.stageWrap.scrollTop = 0;
+    }
+
+    function insertBlankPageAfterCurrent() {
+      const page = { id: state.nextPageId++, items: [] };
+      state.pages.splice(state.currentPage + 1, 0, page);
+      state.currentPage += 1;
+      state.selectedId = null;
+      hideFloatingToolbar();
+    }
+
+    function insertBlankPage() {
+      pushUndo();
+      insertBlankPageAfterCurrent();
+      renderItems();
+      setStatus(t("pageInserted", { page: state.currentPage + 1 }));
+    }
+
+    function deleteCurrentPage() {
+      if (state.pages.length <= 1) return;
+      pushUndo();
+      state.pages.splice(state.currentPage, 1);
+      state.currentPage = Math.min(state.currentPage, state.pages.length - 1);
+      state.selectedId = null;
+      hideFloatingToolbar();
+      renderItems();
+      setStatus(t("pageDeleted", { total: state.pages.length }));
     }
 
     function selectItem(id) {
@@ -1585,8 +1907,7 @@
         const img = new Image();
         img.addEventListener("error", reject);
         img.addEventListener("load", () => {
-          addLoadedImage(img, src, name, options);
-          resolve();
+          resolve(addLoadedImage(img, src, name, options));
         });
         img.src = src;
       });
@@ -1622,10 +1943,13 @@
         y: paper.height / 2,
         width,
         height,
-        angle: 0
+        angle: 0,
+        ...(options.extra || {})
       };
+      imageCache.set(src, img);
       state.items.push(item);
       state.selectedId = item.id;
+      return item;
     }
 
     async function addPdfFile(file) {
@@ -1636,27 +1960,57 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.js";
       const data = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data }).promise;
-      const pageNumber = choosePdfPageNumber(file.name, pdf.numPages);
-      if (!pageNumber) return false;
-      const rendered = await renderPdfPageToDataUrl(pdf, pageNumber);
-      await addImageSource(rendered.src, t("pdfPageName", { name: file.name, page: pageNumber }), {
-        widthMm: rendered.widthMm,
-        heightMm: rendered.heightMm
-      });
+      const pageNumbers = choosePdfPageNumbers(file.name, pdf.numPages);
+      if (!pageNumbers) return false;
+      for (const [index, pageNumber] of pageNumbers.entries()) {
+        const rendered = await renderPdfPageToDataUrl(pdf, pageNumber);
+        if (index > 0) insertBlankPageAfterCurrent();
+        await addImageSource(rendered.src, t("pdfPageName", { name: file.name, page: pageNumber }), {
+          widthMm: rendered.widthMm,
+          heightMm: rendered.heightMm
+        });
+        if (pageNumbers.length > 1) {
+          renderItems();
+          setStatus(t("addedFiles", { loaded: index + 1, total: pageNumbers.length }));
+        }
+      }
       return true;
     }
 
-    function choosePdfPageNumber(fileName, pageCount) {
-      if (pageCount <= 1) return 1;
+    function choosePdfPageNumbers(fileName, pageCount) {
+      if (pageCount <= 1) return [1];
       while (true) {
         const answer = prompt(t("pdfPrompt", { name: fileName, total: pageCount }), "1");
         if (answer === null) return null;
-        const pageNumber = Number(answer.trim());
-        if (Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= pageCount) {
-          return pageNumber;
-        }
+        const pages = parsePageSpec(answer, pageCount);
+        if (pages) return pages;
         alert(t("pdfInvalidPage", { total: pageCount }));
       }
+    }
+
+    function parsePageSpec(answer, pageCount) {
+      const text = answer
+        .replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+        .trim()
+        .toLowerCase();
+      if (!text) return null;
+      if (["all", "*", "全部", "すべて", "全て"].includes(text)) {
+        return Array.from({ length: pageCount }, (_, index) => index + 1);
+      }
+      const pages = [];
+      for (const part of text.split(/[,、，\s]+/).filter(Boolean)) {
+        const match = part.match(/^(\d+)(?:[-~〜－ー](\d+))?$/);
+        if (!match) return null;
+        const from = Number(match[1]);
+        const to = match[2] ? Number(match[2]) : from;
+        if (from < 1 || to < 1 || from > pageCount || to > pageCount) return null;
+        const step = from <= to ? 1 : -1;
+        for (let page = from; ; page += step) {
+          pages.push(page);
+          if (page === to) break;
+        }
+      }
+      return pages.length ? pages : null;
     }
 
     async function renderPdfPageToDataUrl(pdf, pageNumber) {
@@ -1801,7 +2155,7 @@
       let newHeight = Math.max(5, handle.sy * (relative.y - opposite.y));
       const aspect = start.width / start.height;
 
-      if (isAspectLockActive(event)) {
+      if (isAspectLockActive(event) || item.type === "text") {
         if (newWidth / newHeight > aspect) {
           newWidth = newHeight * aspect;
         } else {
@@ -1851,17 +2205,11 @@
           item.angle !== start.angle
         );
         if (changed) {
-          const current = snapshotState();
-          state.items = state.items.map(entry => entry.id === item.id ? {
-            ...entry,
-            x: start.x,
-            y: start.y,
-            width: start.width,
-            height: start.height,
-            angle: start.angle
-          } : entry);
+          const keys = ["x", "y", "width", "height", "angle"];
+          const after = Object.fromEntries(keys.map(key => [key, item[key]]));
+          Object.assign(item, Object.fromEntries(keys.map(key => [key, start[key]])));
           pushUndo();
-          state.items = current.items.map((entry, index) => ({ ...state.items[index], ...entry }));
+          Object.assign(item, after);
         }
         hideGuides();
         state.drag = null;
@@ -1967,6 +2315,148 @@
       setStatus(t("linkTextAdded"));
     }
 
+    function renderTextToDataUrl(text, fontPt, color) {
+      const maxCanvas = 16000;
+      const lines = text.split(/\r?\n/);
+      const fontMm = fontPt * 25.4 / 72;
+      let pxPerMm = 24;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const fontPx = Math.max(4, fontMm * pxPerMm);
+        const lineHeight = fontPx * 1.3;
+        const pad = Math.ceil(fontPx * .12);
+        const font = `${fontPx}px "Yu Gothic UI", "Meiryo", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`;
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        ctx.font = font;
+        const textWidth = Math.max(fontPx * .5, ...lines.map(line => ctx.measureText(line).width));
+        const width = Math.ceil(textWidth + pad * 2);
+        const height = Math.ceil(lineHeight * lines.length + pad * 2);
+        const fit = Math.min(1, maxCanvas / width, maxCanvas / height);
+        if (fit < 1) {
+          pxPerMm *= fit * .98;
+          continue;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        ctx.font = font;
+        ctx.fillStyle = color;
+        ctx.textBaseline = "middle";
+        lines.forEach((line, index) => {
+          ctx.fillText(line, pad, pad + lineHeight * (index + .5));
+        });
+        return {
+          src: canvas.toDataURL("image/png"),
+          widthMm: width / pxPerMm,
+          heightMm: height / pxPerMm
+        };
+      }
+      throw new Error("Text is too large to render.");
+    }
+
+    function readTextForm() {
+      const text = els.textInput.value.replace(/\s+$/, "");
+      if (!text.trim()) {
+        setStatus(t("textEmpty"));
+        els.textInput.focus();
+        return null;
+      }
+      const fontSize = clamp(Number(els.fontSizeInput.value) || 24, 4, 400);
+      els.fontSizeInput.value = fontSize;
+      return { text, fontSize, color: els.textColorInput.value };
+    }
+
+    function textItemName(text) {
+      const firstLine = text.split(/\r?\n/)[0].trim();
+      return firstLine.length > 40 ? `${firstLine.slice(0, 40)}…` : firstLine;
+    }
+
+    function effectiveFontSize(item) {
+      return item.baseHeight ? item.fontSize * item.height / item.baseHeight : item.fontSize;
+    }
+
+    async function addText() {
+      const form = readTextForm();
+      if (!form) return;
+      const before = snapshotState();
+      const rendered = renderTextToDataUrl(form.text, form.fontSize, form.color);
+      const item = await addImageSource(rendered.src, textItemName(form.text), {
+        widthMm: rendered.widthMm,
+        heightMm: rendered.heightMm,
+        extra: { type: "text", ...form, baseHeight: rendered.heightMm }
+      });
+      // Keep the requested size even if it is larger than the paper.
+      item.width = rendered.widthMm;
+      item.height = rendered.heightMm;
+      pushUndoSnapshot(before);
+      state.formItemId = item.id;
+      renderItems();
+      setStatus(t("textAdded"));
+    }
+
+    async function applyTextToSelected() {
+      const item = selectedItem();
+      if (!item || item.type !== "text") return;
+      const form = readTextForm();
+      if (!form) return;
+      const rendered = renderTextToDataUrl(form.text, form.fontSize, form.color);
+      const img = await loadImage(rendered.src);
+      pushUndo();
+      Object.assign(item, form, {
+        name: textItemName(form.text),
+        src: rendered.src,
+        image: img,
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        width: rendered.widthMm,
+        height: rendered.heightMm,
+        baseHeight: rendered.heightMm
+      });
+      renderItems();
+      setStatus(t("textUpdated"));
+    }
+
+    function readRectForm() {
+      const strokeWidth = clamp(Number(els.rectStrokeWidthInput.value) || 0, 0, 50);
+      els.rectStrokeWidthInput.value = strokeWidth;
+      return {
+        fill: els.rectNoFillInput.checked ? "" : els.rectFillInput.value,
+        stroke: els.rectStrokeInput.value,
+        strokeWidth
+      };
+    }
+
+    function addRect() {
+      const paper = currentPaper();
+      pushUndo();
+      const width = Math.min(60, paper.width);
+      const height = Math.min(40, paper.height);
+      const item = {
+        id: state.nextId++,
+        type: "rect",
+        name: t("rectName"),
+        x: paper.width / 2,
+        y: paper.height / 2,
+        width,
+        height,
+        angle: 0,
+        ...readRectForm()
+      };
+      state.items.push(item);
+      state.selectedId = item.id;
+      state.formItemId = item.id;
+      renderItems();
+      setStatus(t("rectAdded"));
+    }
+
+    function applyRectToSelected() {
+      const item = selectedItem();
+      if (!item || item.type !== "rect") return;
+      pushUndo();
+      Object.assign(item, readRectForm());
+      renderItems();
+      setStatus(t("rectUpdated"));
+    }
+
     function duplicateSelected() {
       const item = selectedItem();
       if (!item) return;
@@ -2002,7 +2492,7 @@
       renderItems();
     }
 
-    function drawExportCanvas(dpi, type) {
+    function drawExportCanvas(items, dpi, type) {
       const paper = currentPaper();
       const widthPx = Math.round(paper.width / 25.4 * dpi);
       const heightPx = Math.round(paper.height / 25.4 * dpi);
@@ -2017,17 +2507,26 @@
       ctx.fillRect(0, 0, widthPx, heightPx);
       ctx.restore();
 
-      state.items.forEach(item => {
+      items.forEach(item => {
         ctx.save();
         ctx.translate(item.x * ratio, item.y * ratio);
         ctx.rotate(item.angle * Math.PI / 180);
-        ctx.drawImage(
-          item.image,
-          -item.width * ratio / 2,
-          -item.height * ratio / 2,
-          item.width * ratio,
-          item.height * ratio
-        );
+        const w = item.width * ratio;
+        const h = item.height * ratio;
+        if (item.type === "rect") {
+          if (item.fill) {
+            ctx.fillStyle = item.fill;
+            ctx.fillRect(-w / 2, -h / 2, w, h);
+          }
+          const sw = Math.min(item.strokeWidth * ratio, w / 2, h / 2);
+          if (sw > 0) {
+            ctx.strokeStyle = item.stroke;
+            ctx.lineWidth = sw;
+            ctx.strokeRect(-w / 2 + sw / 2, -h / 2 + sw / 2, w - sw, h - sw);
+          }
+        } else {
+          ctx.drawImage(item.image, -w / 2, -h / 2, w, h);
+        }
         ctx.restore();
       });
 
@@ -2039,6 +2538,8 @@
         flatCtx.fillStyle = "#ffffff";
         flatCtx.fillRect(0, 0, widthPx, heightPx);
         flatCtx.drawImage(canvas, 0, 0);
+        canvas.width = 0;
+        canvas.height = 0;
         return flattened;
       }
       return canvas;
@@ -2055,40 +2556,76 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    function exportFileBase(dpi) {
+      return `pastepad-${paperLabel().replace(/\s/g, "")}-${dpi}dpi`;
+    }
+
     function exportImage(format) {
       const dpi = Number(els.dpiSelect.value);
-      const canvas = drawExportCanvas(dpi, format);
+      const canvas = drawExportCanvas(state.items, dpi, format);
       const mime = format === "jpeg" ? "image/jpeg" : "image/png";
       const ext = format === "jpeg" ? "jpg" : "png";
+      const multiPage = state.pages.length > 1;
+      const pageNumber = state.currentPage + 1;
       canvas.toBlob(blob => {
+        canvas.width = 0;
+        canvas.height = 0;
         if (!blob) {
           setStatus(t("exportImageFailed"));
           return;
         }
-        downloadBlob(blob, `pastepad-${paperLabel().replace(/\s/g, "")}-${dpi}dpi.${ext}`);
-        setStatus(t("exportedImage", { format: ext.toUpperCase() }));
+        const suffix = multiPage ? `-p${pageNumber}` : "";
+        downloadBlob(blob, `${exportFileBase(dpi)}${suffix}.${ext}`);
+        setStatus(multiPage
+          ? t("exportedImagePage", { format: ext.toUpperCase(), page: pageNumber })
+          : t("exportedImage", { format: ext.toUpperCase() }));
       }, mime, .95);
     }
 
-    function exportPdf() {
-      const dpi = Number(els.dpiSelect.value);
-      const canvas = drawExportCanvas(dpi, "jpeg");
-      const jpegDataUrl = canvas.toDataURL("image/jpeg", .95);
-      const jpegBytes = base64ToBytes(jpegDataUrl.split(",")[1]);
-      const paper = currentPaper();
-      const pageW = paper.width / 25.4 * 72;
-      const pageH = paper.height / 25.4 * 72;
-      const pdfBytes = buildSingleImagePdf(jpegBytes, canvas.width, canvas.height, pageW, pageH, collectPdfLinks());
-      downloadBlob(new Blob([pdfBytes], { type: "application/pdf" }), `pastepad-${paperLabel().replace(/\s/g, "")}-${dpi}dpi.pdf`);
-      setStatus(t("exportedPdf"));
+    let pdfExporting = false;
+
+    async function exportPdf() {
+      if (pdfExporting) return;
+      pdfExporting = true;
+      els.pdfBtn.disabled = true;
+      try {
+        const dpi = Number(els.dpiSelect.value);
+        const paper = currentPaper();
+        const pageW = paper.width / 25.4 * 72;
+        const pageH = paper.height / 25.4 * 72;
+        const pdfPages = [];
+        for (const [index, page] of state.pages.entries()) {
+          setStatus(t("exportingPdf", { page: index + 1, total: state.pages.length }));
+          await new Promise(resolve => setTimeout(resolve, 0));
+          const canvas = drawExportCanvas(page.items, dpi, "jpeg");
+          const jpegDataUrl = canvas.toDataURL("image/jpeg", .95);
+          pdfPages.push({
+            imageBytes: base64ToBytes(jpegDataUrl.split(",")[1]),
+            imageW: canvas.width,
+            imageH: canvas.height,
+            links: collectPdfLinks(page.items)
+          });
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+        const pdfBytes = buildImagePdf(pdfPages, pageW, pageH);
+        downloadBlob(new Blob([pdfBytes], { type: "application/pdf" }), `${exportFileBase(dpi)}.pdf`);
+        setStatus(t("exportedPdf"));
+      } catch (error) {
+        console.error(error);
+        setStatus(t("exportImageFailed"));
+      } finally {
+        pdfExporting = false;
+        els.pdfBtn.disabled = false;
+      }
     }
 
-    function collectPdfLinks() {
+    function collectPdfLinks(items) {
       const paper = currentPaper();
       const pt = mm => mm / 25.4 * 72;
       const pageH = pt(paper.height);
       const links = [];
-      for (const item of state.items) {
+      for (const item of items) {
         if (!item.link) continue;
         const corners = itemCorners(item).map(point => ({ x: pt(point.x), y: pageH - pt(point.y) }));
         const xs = corners.map(point => point.x);
@@ -2127,7 +2664,7 @@
       return bytes;
     }
 
-    function buildSingleImagePdf(imageBytes, imageW, imageH, pageW, pageH, links = []) {
+    function buildImagePdf(pages, pageW, pageH) {
       const chunks = [];
       const offsets = [0];
       let length = 0;
@@ -2146,23 +2683,32 @@
       }
 
       push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+      let nextObjectId = 3;
+      const plan = pages.map(page => ({
+        pageId: nextObjectId++,
+        imageId: nextObjectId++,
+        contentId: nextObjectId++,
+        annotIds: page.links.map(() => nextObjectId++)
+      }));
       object(1, ["<< /Type /Catalog /Pages 2 0 R >>"]);
-      object(2, ["<< /Type /Pages /Kids [3 0 R] /Count 1 >>"]);
-      const annotIds = links.map((_, index) => 6 + index);
-      const annots = annotIds.length ? ` /Annots [${annotIds.map(id => `${id} 0 R`).join(" ")}]` : "";
-      object(3, [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(3)} ${pageH.toFixed(3)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R${annots} >>`]);
-      object(4, [
-        `<< /Type /XObject /Subtype /Image /Width ${imageW} /Height ${imageH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`,
-        imageBytes,
-        "\nendstream"
-      ]);
+      object(2, [`<< /Type /Pages /Kids [${plan.map(ids => `${ids.pageId} 0 R`).join(" ")}] /Count ${pages.length} >>`]);
 
       const content = `q\n${pageW.toFixed(3)} 0 0 ${pageH.toFixed(3)} 0 0 cm\n/Im0 Do\nQ\n`;
-      object(5, [`<< /Length ${content.length} >>\nstream\n${content}endstream`]);
-      links.forEach((link, index) => {
-        const rect = link.rect.map(value => value.toFixed(3)).join(" ");
-        const quad = link.quad ? ` /QuadPoints [${link.quad.map(value => value.toFixed(3)).join(" ")}]` : "";
-        object(annotIds[index], [`<< /Type /Annot /Subtype /Link /Rect [${rect}]${quad} /Border [0 0 0] /A << /S /URI /URI ${pdfLiteralString(link.uri)} >> >>`]);
+      pages.forEach((page, pageIndex) => {
+        const ids = plan[pageIndex];
+        const annots = ids.annotIds.length ? ` /Annots [${ids.annotIds.map(id => `${id} 0 R`).join(" ")}]` : "";
+        object(ids.pageId, [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(3)} ${pageH.toFixed(3)}] /Resources << /XObject << /Im0 ${ids.imageId} 0 R >> >> /Contents ${ids.contentId} 0 R${annots} >>`]);
+        object(ids.imageId, [
+          `<< /Type /XObject /Subtype /Image /Width ${page.imageW} /Height ${page.imageH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.imageBytes.length} >>\nstream\n`,
+          page.imageBytes,
+          "\nendstream"
+        ]);
+        object(ids.contentId, [`<< /Length ${content.length} >>\nstream\n${content}endstream`]);
+        page.links.forEach((link, index) => {
+          const rect = link.rect.map(value => value.toFixed(3)).join(" ");
+          const quad = link.quad ? ` /QuadPoints [${link.quad.map(value => value.toFixed(3)).join(" ")}]` : "";
+          object(ids.annotIds[index], [`<< /Type /Annot /Subtype /Link /Rect [${rect}]${quad} /Border [0 0 0] /A << /S /URI /URI ${pdfLiteralString(link.uri)} >> >>`]);
+        });
       });
 
       const xrefStart = length;
@@ -2231,6 +2777,15 @@
       setStatus(t("linkPrompt"));
     });
     els.addLinkTextBtn.addEventListener("click", addLinkText);
+    els.prevPageBtn.addEventListener("click", () => goToPage(state.currentPage - 1));
+    els.nextPageBtn.addEventListener("click", () => goToPage(state.currentPage + 1));
+    els.pageSelect.addEventListener("change", () => goToPage(Number(els.pageSelect.value)));
+    els.insertPageBtn.addEventListener("click", insertBlankPage);
+    els.deletePageBtn.addEventListener("click", deleteCurrentPage);
+    els.addTextBtn.addEventListener("click", addText);
+    els.applyTextBtn.addEventListener("click", applyTextToSelected);
+    els.addRectBtn.addEventListener("click", addRect);
+    els.applyRectBtn.addEventListener("click", applyRectToSelected);
     for (const input of [els.linkTextUrlInput, els.linkTextLabelInput]) {
       input.addEventListener("keydown", event => {
         if (event.key === "Enter" && !event.isComposing) addLinkText();
@@ -2271,14 +2826,19 @@
       zoomBy(event.deltaY > 0 ? .92 : 1.08);
     }, { passive: false });
     window.addEventListener("keydown", event => {
-      const typingText = document.activeElement && document.activeElement.matches('input[type="url"], input[type="text"]');
+      const typingText = document.activeElement && document.activeElement.matches('input[type="url"], input[type="text"], input[type="number"], textarea');
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !event.shiftKey && !typingText) {
         event.preventDefault();
         undo();
         return;
       }
-      const item = selectedItem();
       const editingField = document.activeElement && document.activeElement.matches("input, select, textarea");
+      if (!editingField && (event.key === "PageUp" || event.key === "PageDown")) {
+        event.preventDefault();
+        goToPage(state.currentPage + (event.key === "PageDown" ? 1 : -1));
+        return;
+      }
+      const item = selectedItem();
       if (!item || editingField) return;
       if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
