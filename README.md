@@ -15,7 +15,7 @@ https://ytmknd.github.io/PastePad
 - Adds text (multi-line, size in pt, color) and rectangles (fill, no fill, stroke color, stroke width).
 - Places link text (blue, underlined) on the paper; it is clickable in exported PDFs.
 - Preserves physical size when importing PDFs and images with available resolution metadata.
-- Prompts for pages when importing a multi-page PDF (`1`, `2-4`, `1,3`, or `all`). When several pages are chosen, each is placed on its own page.
+- Prompts for pages when importing a multi-page PDF (`1`, `2-4`, `1,3`, or `all`). The default imports all pages; leaving the field empty does the same. When several pages are chosen, each is placed on its own page.
 - Supports transparent PNG placement.
 - Move, resize, rotate, duplicate, delete, bring forward, and send backward.
 - Attach a link URL (http, https, or mailto) to any item; it becomes a clickable link in exported PDFs.

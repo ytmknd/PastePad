@@ -910,7 +910,7 @@
         loadFailed: "{name} の読み込みに失敗しました。",
         pdfLibMissing: "PDF読み込みライブラリが見つかりません。vendor/pdf.min.js を確認してください。",
         pdfPageName: "{name} - {page}ページ",
-        pdfPrompt: "{name} は {total} ページあります。\n取り込むページ番号を入力してください（例: 1 / 2-4 / 1,3 / all）。\n複数指定すると 1 ページずつ別のページに配置します。",
+        pdfPrompt: "{name} は {total} ページあります。\n取り込むページ番号を入力してください（例: 1 / 2-4 / 1,3）。\n空欄または all のままで全ページを取り込みます。複数ページは 1 ページずつ別のページに配置します。",
         pdfInvalidPage: "1 から {total} までの範囲で、1 / 2-4 / 1,3 / all のように入力してください。",
         exportImageFailed: "画像の書き出しに失敗しました。",
         exportedImage: "{format}を書き出しました。",
@@ -1007,7 +1007,7 @@
         loadFailed: "Failed to load {name}.",
         pdfLibMissing: "The PDF loading library was not found. Check vendor/pdf.min.js.",
         pdfPageName: "{name} - page {page}",
-        pdfPrompt: "{name} has {total} pages.\nEnter the pages to import (e.g. 1 / 2-4 / 1,3 / all).\nWhen several are given, each goes on its own page.",
+        pdfPrompt: "{name} has {total} pages.\nEnter the pages to import (e.g. 1 / 2-4 / 1,3).\nLeave it empty or as \"all\" to import every page. Each page goes on its own page.",
         pdfInvalidPage: "Enter pages from 1 to {total}, such as 1 / 2-4 / 1,3 / all.",
         exportImageFailed: "Failed to export the image.",
         exportedImage: "Exported {format}.",
@@ -1980,7 +1980,7 @@
     function choosePdfPageNumbers(fileName, pageCount) {
       if (pageCount <= 1) return [1];
       while (true) {
-        const answer = prompt(t("pdfPrompt", { name: fileName, total: pageCount }), "1");
+        const answer = prompt(t("pdfPrompt", { name: fileName, total: pageCount }), "all");
         if (answer === null) return null;
         const pages = parsePageSpec(answer, pageCount);
         if (pages) return pages;
@@ -1993,8 +1993,7 @@
         .replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
         .trim()
         .toLowerCase();
-      if (!text) return null;
-      if (["all", "*", "全部", "すべて", "全て"].includes(text)) {
+      if (!text || ["all", "*", "全部", "すべて", "全て"].includes(text)) {
         return Array.from({ length: pageCount }, (_, index) => index + 1);
       }
       const pages = [];
