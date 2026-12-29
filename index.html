@@ -622,6 +622,8 @@
             <option value="A4-L">A4 横</option>
             <option value="A3-P">A3 縦</option>
             <option value="A3-L">A3 横</option>
+            <option value="Hagaki-P">はがき 縦</option>
+            <option value="Hagaki-L">はがき 横</option>
           </select>
         </label>
       </section>
@@ -673,6 +675,10 @@
             <input id="textColorInput" type="color" value="#17202a">
           </label>
         </div>
+        <label class="toggle">
+          <span data-i18n="textVertical">縦書き</span>
+          <input id="textVerticalInput" type="checkbox">
+        </label>
         <div class="button-row">
           <button id="addTextBtn" class="btn primary" type="button">＋ 文字を追加</button>
           <button id="applyTextBtn" class="btn" type="button" disabled>選択に反映</button>
@@ -829,6 +835,8 @@
         paperA4L: "A4 横",
         paperA3P: "A3 縦",
         paperA3L: "A3 横",
+        paperHagakiP: "はがき 縦",
+        paperHagakiL: "はがき 横",
         image: "画像",
         addImage: "＋ 画像を追加",
         delete: "削除",
@@ -882,6 +890,7 @@
         textContent: "内容",
         fontSizePt: "サイズ pt",
         textColor: "色",
+        textVertical: "縦書き",
         addText: "＋ 文字を追加",
         applyToSelected: "選択に反映",
         textEmpty: "文字を入力してください。",
@@ -926,6 +935,8 @@
         paperA4L: "A4 Landscape",
         paperA3P: "A3 Portrait",
         paperA3L: "A3 Landscape",
+        paperHagakiP: "Hagaki Portrait",
+        paperHagakiL: "Hagaki Landscape",
         image: "Image",
         addImage: "+ Add images",
         delete: "Delete",
@@ -979,6 +990,7 @@
         textContent: "Content",
         fontSizePt: "Size pt",
         textColor: "Color",
+        textVertical: "Vertical text",
         addText: "+ Add text",
         applyToSelected: "Apply to selected",
         textEmpty: "Enter some text.",
@@ -1025,7 +1037,9 @@
       "A4-P": { labelKey: "paperA4P", width: 210, height: 297 },
       "A4-L": { labelKey: "paperA4L", width: 297, height: 210 },
       "A3-P": { labelKey: "paperA3P", width: 297, height: 420 },
-      "A3-L": { labelKey: "paperA3L", width: 420, height: 297 }
+      "A3-L": { labelKey: "paperA3L", width: 420, height: 297 },
+      "Hagaki-P": { labelKey: "paperHagakiP", width: 100, height: 148 },
+      "Hagaki-L": { labelKey: "paperHagakiL", width: 148, height: 100 }
     };
 
     const state = {
@@ -1101,6 +1115,7 @@
       textInput: document.getElementById("textInput"),
       fontSizeInput: document.getElementById("fontSizeInput"),
       textColorInput: document.getElementById("textColorInput"),
+      textVerticalInput: document.getElementById("textVerticalInput"),
       addTextBtn: document.getElementById("addTextBtn"),
       applyTextBtn: document.getElementById("applyTextBtn"),
       rectFillInput: document.getElementById("rectFillInput"),
@@ -1666,6 +1681,7 @@
       if (item.type === "text") {
         els.textInput.value = item.text;
         els.textColorInput.value = item.color;
+        els.textVerticalInput.checked = Boolean(item.vertical);
         els.fontSizeInput.value = Math.round(effectiveFontSize(item) * 10) / 10;
       }
       if (item.type === "rect") {
@@ -2352,6 +2368,137 @@
       throw new Error("Text is too large to render.");
     }
 
+    // Vertical cells assume full-width kana, so proportional UI fonts are not used here.
+    const VERTICAL_FONT_FAMILY = '"Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif';
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    // Safari does not use vertical glyphs for these characters in SVG text, so every browser
+    // draws the horizontal glyph moved toward the upper right (in em).
+    function verticalGlyphShift(char) {
+      if (/^[、。，．]$/.test(char)) return .6;
+      if (/^[ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶㇰ-ㇿ]$/.test(char)) return .1;
+      return 0;
+    }
+
+    // Splits a line into cells for vertical writing. Single letters and short numbers (up to
+    // 3 digits, such as "12", "1-2-301" or "301B") are set upright; other half-width words
+    // are rotated sideways as a whole.
+    function splitVerticalLine(line) {
+      const cells = [];
+      for (const [run] of line.matchAll(/[\x20-\x7e\u00a0-\u024f\uff61-\uff9f]+|[^\x20-\x7e\u00a0-\u024f\uff61-\uff9f]+/g)) {
+        if (!/^[\x20-\x7e\u00a0-\u024f\uff61-\uff9f]/.test(run)) {
+          for (const { segment } of new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(run)) {
+            // Browsers rotate the postal mark, but it must stay upright in addresses.
+            if (segment === "〒") {
+              cells.push({ text: segment, mode: "combined" });
+              continue;
+            }
+            const shift = verticalGlyphShift(segment);
+            cells.push({ text: segment, mode: shift ? "shifted" : "upright", shift });
+          }
+          continue;
+        }
+        for (const [token] of run.matchAll(/\s+|\S+/g)) {
+          if (!/^(?:[A-Za-z]|[A-Za-z]?\d{1,3}(?:-\d{1,3})*[A-Za-z]?)$/.test(token)) {
+            cells.push({ text: token, mode: "sideways" });
+            continue;
+          }
+          for (const [part] of token.matchAll(/\d+|[A-Za-z]|-/g)) {
+            cells.push({ text: part, mode: part === "-" ? "sideways" : "combined" });
+          }
+        }
+      }
+      return cells;
+    }
+
+    function buildVerticalTextSvg(columns, { fontPx, lineHeight, pad, width, height, color }) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      for (const [name, value] of Object.entries({
+        width, height, lang: "ja", "font-family": VERTICAL_FONT_FAMILY, "font-size": fontPx, fill: color, "text-anchor": "middle"
+      })) svg.setAttribute(name, value);
+      svg.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:lang", "ja");
+
+      columns.forEach((cells, index) => {
+        const centerX = width - pad - lineHeight * (index + .5);
+        let top = pad;
+        for (const cell of cells) {
+          const centerY = top + cell.advance / 2;
+          top += cell.advance;
+          if (!cell.text.trim()) continue;
+          const node = document.createElementNS(SVG_NS, "text");
+          node.textContent = cell.text;
+          node.setAttribute("style", "white-space: pre");
+          if (cell.mode === "upright") {
+            node.setAttribute("x", centerX);
+            node.setAttribute("y", centerY);
+            node.setAttribute("style", "writing-mode: vertical-rl; text-orientation: mixed; dominant-baseline: central");
+          } else if (cell.mode === "shifted") {
+            node.setAttribute("x", centerX + fontPx * cell.shift);
+            node.setAttribute("y", centerY + fontPx * (.38 - cell.shift));
+          } else {
+            // Shift the alphabetic baseline so that capitals and digits are centered on the column.
+            node.setAttribute("y", fontPx * .36);
+            const rotate = cell.mode === "sideways" ? " rotate(90)" : "";
+            node.setAttribute("transform", `translate(${centerX} ${centerY})${rotate} scale(${cell.scaleX} 1)`);
+          }
+          svg.appendChild(node);
+        }
+      });
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+    }
+
+    function measureVerticalCells(ctx, line, fontPx) {
+      return splitVerticalLine(line).map(cell => {
+        if (cell.mode === "upright" || cell.mode === "shifted") return { ...cell, advance: fontPx };
+        const textWidth = ctx.measureText(cell.text).width;
+        if (cell.mode === "sideways") return { ...cell, advance: textWidth, scaleX: 1 };
+        return { ...cell, advance: fontPx, scaleX: Math.min(1, fontPx / textWidth) };
+      });
+    }
+
+    async function renderVerticalTextToDataUrl(text, fontPt, color) {
+      const maxCanvas = 16000;
+      // Control characters are not allowed in XML.
+      const lines = text.replace(/\t/g, "　").split(/\r?\n/).map(line => line.replace(/[\x00-\x1f\x7f\ufffe\uffff]/g, ""));
+      const fontMm = fontPt * 25.4 / 72;
+      const ctx = document.createElement("canvas").getContext("2d");
+      let pxPerMm = 24;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const fontPx = Math.max(4, fontMm * pxPerMm);
+        const lineHeight = fontPx * 1.3;
+        const pad = Math.ceil(fontPx * .12);
+        ctx.font = `${fontPx}px ${VERTICAL_FONT_FAMILY}`;
+        const columns = lines.map(line => measureVerticalCells(ctx, line, fontPx));
+        const columnLengths = columns.map(cells => cells.reduce((sum, cell) => sum + cell.advance, 0));
+        const width = Math.ceil(lineHeight * lines.length + pad * 2);
+        const height = Math.ceil(Math.max(fontPx, ...columnLengths) + pad * 2);
+        const fit = Math.min(1, maxCanvas / width, maxCanvas / height);
+        if (fit < 1) {
+          pxPerMm *= fit * .98;
+          continue;
+        }
+        const image = new Image();
+        image.src = buildVerticalTextSvg(columns, { fontPx, lineHeight, pad, width, height, color });
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(image, 0, 0, width, height);
+        return {
+          src: canvas.toDataURL("image/png"),
+          widthMm: width / pxPerMm,
+          heightMm: height / pxPerMm
+        };
+      }
+      throw new Error("Text is too large to render.");
+    }
+
+    async function renderTextForm({ text, fontSize, color, vertical }) {
+      return vertical
+        ? renderVerticalTextToDataUrl(text, fontSize, color)
+        : renderTextToDataUrl(text, fontSize, color);
+    }
+
     function readTextForm() {
       const text = els.textInput.value.replace(/\s+$/, "");
       if (!text.trim()) {
@@ -2361,7 +2508,7 @@
       }
       const fontSize = clamp(Number(els.fontSizeInput.value) || 24, 4, 400);
       els.fontSizeInput.value = fontSize;
-      return { text, fontSize, color: els.textColorInput.value };
+      return { text, fontSize, color: els.textColorInput.value, vertical: els.textVerticalInput.checked };
     }
 
     function textItemName(text) {
@@ -2376,8 +2523,8 @@
     async function addText() {
       const form = readTextForm();
       if (!form) return;
+      const rendered = await renderTextForm(form);
       const before = snapshotState();
-      const rendered = renderTextToDataUrl(form.text, form.fontSize, form.color);
       const item = await addImageSource(rendered.src, textItemName(form.text), {
         widthMm: rendered.widthMm,
         heightMm: rendered.heightMm,
@@ -2397,7 +2544,7 @@
       if (!item || item.type !== "text") return;
       const form = readTextForm();
       if (!form) return;
-      const rendered = renderTextToDataUrl(form.text, form.fontSize, form.color);
+      const rendered = await renderTextForm(form);
       const img = await loadImage(rendered.src);
       pushUndo();
       Object.assign(item, form, {
